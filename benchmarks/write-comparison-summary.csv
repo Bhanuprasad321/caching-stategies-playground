@@ -1,0 +1,3 @@
+Strategy,Iterations,Average_PUT_ms,Average_GET_ms,Average_Total_ms,Hits,Misses,Hit_Ratio_Percent
+cache_aside,20,165.615,164.607,330.222,0,20,0.0
+write_through,20,171.522,13.248,184.77,20,0,100.0
