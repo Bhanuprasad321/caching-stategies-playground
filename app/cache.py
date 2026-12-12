@@ -34,3 +34,34 @@ def set_cached_product(product_id: int, product: dict):
 
 def delete_cached_product(product_id: int):
     redis_client.delete(get_key(product_id))
+
+
+
+def record_hit(strategy: str):
+    redis_client.incr(f"playground:stats:{strategy}:hits")
+
+
+def record_miss(strategy: str):
+    redis_client.incr(f"playground:stats:{strategy}:misses")
+
+
+def get_stats(strategy: str):
+    hits, misses = redis_client.mget([
+        f"playground:stats:{strategy}:hits",
+        f"playground:stats:{strategy}:misses"
+    ])
+
+    hits = int(hits or 0)
+    misses = int(misses or 0)
+
+    total = hits + misses
+
+    return {
+        "strategy": strategy,
+        "hits": hits,
+        "misses": misses,
+        "total_requests": total,
+        "hit_ratio_percent": round(
+            (hits / total) * 100, 2
+        ) if total else 0
+    }

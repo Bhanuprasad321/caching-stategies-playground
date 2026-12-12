@@ -1,7 +1,10 @@
 from contextlib import asynccontextmanager
+from typing import Literal
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-from app import db
+
+from app import db, cache
+from app.strategies import cache_aside
 
 
 @asynccontextmanager
@@ -10,22 +13,28 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI( #something like starting an express server
+app = FastAPI(
     title="Caching Strategies Playground",
     lifespan=lifespan
 )
 
 
-class ProductUpdate(BaseModel): #describes the structure of body for PUT request
+class ProductUpdate(BaseModel):
     name: str
-    price: int = Field(ge=0) #price should be >= 0
+    price: int = Field(ge=0)
 
 
-@app.get("/products/{product_id}") #if it is a GET request
-def get_product(product_id: int):
-    product = db.get_product(product_id) #call the get_product which was defined in db.py
+@app.get("/products/{product_id}")
+def get_product(
+    product_id: int,
+    strategy: Literal["none", "cache_aside"] = "cache_aside"
+):
+    if strategy == "none":
+        product = db.get_product(product_id)
+    else:
+        product = cache_aside.get_product(product_id)
 
-    if product is None:#If there is not product with given id this is the exception instead of having an error
+    if product is None:
         raise HTTPException(
             status_code=404,
             detail="Product not found"
@@ -36,7 +45,8 @@ def get_product(product_id: int):
 
 @app.put("/products/{product_id}")
 def update_product(product_id: int, data: ProductUpdate):
-    product = db.update_product(
+
+    product = cache_aside.update_product(
         product_id,
         data.name,
         data.price
@@ -49,3 +59,8 @@ def update_product(product_id: int, data: ProductUpdate):
         )
 
     return product
+
+
+@app.get("/stats")
+def get_stats():
+    return cache.get_stats("cache_aside")
