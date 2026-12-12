@@ -1,0 +1,4 @@
+"Mode","Requests","Average_ms","Minimum_ms","Maximum_ms"
+"baseline","20","155.999","155.08","156.76"
+"cold_cache","20","163.348","162.39","166.76"
+"warm_cache","20","9.026","8.08","9.86"
