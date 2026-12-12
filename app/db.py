@@ -64,3 +64,25 @@ def update_product(product_id: int, name: str, price: int):
             "name": name,
             "price": price
         }
+
+
+def batch_update_products(updates: list):
+
+    if not updates:
+        return 0
+
+    time.sleep(DB_DELAY)
+
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+
+        with conn:
+            cursor = conn.executemany("""
+                UPDATE products
+                SET name = ?, price = ?
+                WHERE id = ?
+            """, updates)
+
+            if cursor.rowcount != len(updates):
+                raise ValueError("One or more products not found")
+
+        return cursor.rowcount
