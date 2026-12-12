@@ -1,0 +1,3 @@
+Strategy,Requests,Distinct_Products,Average_PUT_ms,Minimum_PUT_ms,Maximum_PUT_ms,Total_PUT_ms,DB_Matched_Immediately,Persistence_Verification_s
+write_behind,20,5,7.115,6.241,7.965,142.302,False,18.591
+write_through,20,5,164.901,164.098,165.588,3298.012,True,0.043
