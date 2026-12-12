@@ -4,13 +4,24 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from app import db, cache
-from app.strategies import cache_aside, write_through, write_around
+from app.strategies import (
+    cache_aside,
+    write_through,
+    write_around,
+    write_behind
+)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+
     db.init_db()
-    yield
+    write_behind.start_worker()
+
+    try:
+        yield
+    finally:
+        write_behind.stop_worker()
 
 
 app = FastAPI(
@@ -27,18 +38,20 @@ STRATEGIES = {
     "none": db,
     "cache_aside": cache_aside,
     "write_through": write_through,
-    "write_around": write_around
+    "write_around": write_around,
+    "write_behind": write_behind
 }
 
 @app.get("/products/{product_id}")
 def get_product(
     product_id: int,
     strategy: Literal[
-        "none",
-        "cache_aside",
-        "write_through",
-        "write_around"
-    ] = "cache_aside"
+    "none",
+    "cache_aside",
+    "write_through",
+    "write_around",
+    "write_behind"
+] = "cache_aside"
 ):
     product = STRATEGIES[strategy].get_product(product_id)
 
@@ -55,9 +68,11 @@ def update_product(
     product_id: int,
     data: ProductUpdate,
     strategy: Literal[
+        "none",
         "cache_aside",
         "write_through",
-        "write_around"
+        "write_around",
+        "write_behind"
     ] = "cache_aside"
 ):
     product = STRATEGIES[strategy].update_product(
@@ -77,9 +92,11 @@ def update_product(
 @app.get("/stats")
 def get_stats(
     strategy: Literal[
+        "none",
         "cache_aside",
         "write_through",
-        "write_around"
+        "write_around",
+        "write_behind"
     ] = "cache_aside"
 ):
     return cache.get_stats(strategy)
