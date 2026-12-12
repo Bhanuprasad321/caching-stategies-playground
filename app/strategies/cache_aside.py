@@ -3,18 +3,18 @@ from app import db, cache
 STRATEGY = "cache_aside"
 
 
-def get_product(product_id: int):
+def get_product(product_id: int, strategy: str = STRATEGY):
 
     # Check Redis first
     product = cache.get_cached_product(product_id)
 
     if product is not None:
-        cache.record_hit(STRATEGY)
+        cache.record_hit(strategy)
         print(f"CACHE HIT: Product {product_id}", flush=True)
         return product
 
     # Cache miss
-    cache.record_miss(STRATEGY)
+    cache.record_miss(strategy)
     print(f"CACHE MISS: Product {product_id}", flush=True)
 
     # Retrieve from SQLite

@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from app import db, cache
-from app.strategies import cache_aside
+from app.strategies import cache_aside, write_through
 
 
 @asynccontextmanager
@@ -24,15 +24,21 @@ class ProductUpdate(BaseModel):
     price: int = Field(ge=0)
 
 
+STRATEGIES = {
+    "none": db,
+    "cache_aside": cache_aside,
+    "write_through": write_through
+}
+
+
 @app.get("/products/{product_id}")
 def get_product(
     product_id: int,
-    strategy: Literal["none", "cache_aside"] = "cache_aside"
+    strategy: Literal[
+        "none", "cache_aside", "write_through"
+    ] = "cache_aside"
 ):
-    if strategy == "none":
-        product = db.get_product(product_id)
-    else:
-        product = cache_aside.get_product(product_id)
+    product = STRATEGIES[strategy].get_product(product_id)
 
     if product is None:
         raise HTTPException(
@@ -44,9 +50,14 @@ def get_product(
 
 
 @app.put("/products/{product_id}")
-def update_product(product_id: int, data: ProductUpdate):
-
-    product = cache_aside.update_product(
+def update_product(
+    product_id: int,
+    data: ProductUpdate,
+    strategy: Literal[
+        "cache_aside", "write_through"
+    ] = "cache_aside"
+):
+    product = STRATEGIES[strategy].update_product(
         product_id,
         data.name,
         data.price
@@ -62,5 +73,9 @@ def update_product(product_id: int, data: ProductUpdate):
 
 
 @app.get("/stats")
-def get_stats():
-    return cache.get_stats("cache_aside")
+def get_stats(
+    strategy: Literal[
+        "cache_aside", "write_through"
+    ] = "cache_aside"
+):
+    return cache.get_stats(strategy)
